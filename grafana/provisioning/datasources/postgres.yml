@@ -1,0 +1,13 @@
+apiVersion: 1
+datasources:
+  - name: Network KPI
+    uid: network-kpi
+    type: grafana-postgresql-datasource
+    url: $NETWORK_KPI_DB_URL
+    user: grafana_reader
+    isDefault: true
+    jsonData:
+      database: network_kpi
+      sslmode: disable
+    secureJsonData:
+      password: $GRAFANA_DB_PASSWORD

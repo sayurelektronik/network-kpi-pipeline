@@ -1,0 +1,48 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: network_kpi_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1" --health-interval 5s --health-retries 10
+    env:
+      NETWORK_KPI_TEST_DSN: postgresql://postgres:test@localhost:5432/network_kpi_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: pytest
+
+  stack:
+    name: Full stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose up -d --build --wait
+      - run: docker compose exec -T airflow network-kpi backfill --hours 24
+      - name: Run the DAG once
+        run: docker compose exec -T airflow airflow dags test network_kpi_hourly
+      - name: Check the dashboard was provisioned
+        run: |
+          curl -fsS --retry 10 --retry-delay 3 --retry-all-errors \
+            -u admin:admin http://localhost:3001/api/dashboards/uid/network-kpi > /dev/null
+      - if: failure()
+        run: docker compose logs --tail 200

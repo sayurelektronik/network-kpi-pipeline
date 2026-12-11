@@ -1,0 +1,6 @@
+apiVersion: 1
+providers:
+  - name: Network KPI
+    type: file
+    options:
+      path: $NETWORK_KPI_DASHBOARDS
