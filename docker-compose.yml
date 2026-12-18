@@ -17,31 +17,21 @@ services:
       timeout: 5s
       retries: 20
 
-  airflow:
+  pipeline:
     build:
       context: .
-      dockerfile: docker/airflow.Dockerfile
-    command: standalone
+      dockerfile: docker/pipeline.Dockerfile
     environment:
       NETWORK_KPI_DSN: postgresql://network_kpi:${POSTGRES_PASSWORD}@postgres:5432/network_kpi
-      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://network_kpi:${POSTGRES_PASSWORD}@postgres:5432/airflow
-      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
-      # No login screen. Only acceptable because the port is local.
-      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
-    volumes:
-      - ./dags:/opt/airflow/dags:ro
-    ports:
-      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v2/monitor/health"]
+      test: ["CMD", "network-kpi", "status"]
       interval: 10s
       timeout: 10s
-      retries: 30
-      start_period: 60s
+      retries: 6
+      start_period: 3m  # the first start loads a week of history
 
   grafana:
     image: grafana/grafana:13.1.3

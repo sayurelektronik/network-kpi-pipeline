@@ -41,60 +41,33 @@
   "panels": [
     {
       "id": 1,
-      "title": "Total traffic",
-      "type": "stat",
-      "description": "",
+      "title": "Can we trust the data?",
+      "type": "row",
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 6,
-        "h": 4
+        "w": 24,
+        "h": 1
       },
-      "datasource": {
-        "type": "grafana-postgresql-datasource",
-        "uid": "network-kpi"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "grafana-postgresql-datasource",
-            "uid": "network-kpi"
-          },
-          "format": "table",
-          "rawQuery": true,
-          "editorMode": "code",
-          "rawSql": "SELECT sum(h.traffic_gb) AS value FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) WHERE $__timeFilter(h.hour_start) AND c.region IN ($region)"
-        }
-      ],
       "fieldConfig": {
-        "defaults": {
-          "unit": "decgbytes"
-        },
+        "defaults": {},
         "overrides": []
       },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "values": false
-        },
-        "colorMode": "none",
-        "graphMode": "none"
-      }
+      "options": {},
+      "collapsed": false,
+      "panels": []
     },
     {
       "id": 2,
-      "title": "Average PRB utilization",
+      "title": "Rows received",
       "type": "stat",
-      "description": "",
       "gridPos": {
-        "x": 6,
-        "y": 0,
-        "w": 6,
+        "x": 0,
+        "y": 1,
+        "w": 5,
         "h": 4
       },
+      "description": "Everything the source sent, duplicates included.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "network-kpi"
@@ -109,13 +82,17 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT avg(h.prb_utilization_pct) AS value FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) WHERE $__timeFilter(h.hour_start) AND c.region IN ($region)"
+          "rawSql": "SELECT sum(rows_received) AS value FROM ops.batch_run WHERE $__timeFilter(batch_hour)"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1,
-          "unit": "percent"
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -126,21 +103,23 @@
           ],
           "values": false
         },
-        "colorMode": "none",
-        "graphMode": "none"
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "left",
+        "textMode": "value"
       }
     },
     {
       "id": 3,
-      "title": "Call drop rate",
+      "title": "Duplicates removed",
       "type": "stat",
-      "description": "",
       "gridPos": {
-        "x": 12,
-        "y": 0,
-        "w": 6,
+        "x": 5,
+        "y": 1,
+        "w": 5,
         "h": 4
       },
+      "description": "Rows the source sent more than once.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "network-kpi"
@@ -155,13 +134,17 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT 100.0 * sum(h.call_drops) / NULLIF(sum(h.call_attempts), 0) AS value FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) WHERE $__timeFilter(h.hour_start) AND c.region IN ($region)"
+          "rawSql": "SELECT sum(duplicate_rows) AS value FROM ops.batch_run WHERE $__timeFilter(batch_hour)"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 2,
-          "unit": "percent"
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -172,21 +155,23 @@
           ],
           "values": false
         },
-        "colorMode": "none",
-        "graphMode": "none"
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "left",
+        "textMode": "value"
       }
     },
     {
       "id": 4,
-      "title": "Data quality checks passed",
+      "title": "Late rows applied",
       "type": "stat",
-      "description": "All regions",
       "gridPos": {
-        "x": 18,
-        "y": 0,
-        "w": 6,
+        "x": 10,
+        "y": 1,
+        "w": 5,
         "h": 4
       },
+      "description": "Corrections and late deliveries for hours that were already loaded.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "network-kpi"
@@ -201,13 +186,17 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT 100.0 * avg(passed::int) AS value FROM ops.quality_result WHERE $__timeFilter(hour_start)"
+          "rawSql": "SELECT sum(late_rows) AS value FROM ops.batch_run WHERE $__timeFilter(batch_hour)"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "decimals": 1,
-          "unit": "percent"
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "decimals": 0
         },
         "overrides": []
       },
@@ -218,21 +207,23 @@
           ],
           "values": false
         },
-        "colorMode": "none",
-        "graphMode": "none"
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "left",
+        "textMode": "value"
       }
     },
     {
       "id": 5,
-      "title": "Traffic by region",
-      "type": "timeseries",
-      "description": "",
+      "title": "Hours repaired",
+      "type": "stat",
       "gridPos": {
-        "x": 0,
-        "y": 4,
-        "w": 12,
-        "h": 9
+        "x": 15,
+        "y": 1,
+        "w": 4,
+        "h": 4
       },
+      "description": "Hours that failed a check, then passed once the late data arrived.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "network-kpi"
@@ -244,44 +235,47 @@
             "type": "grafana-postgresql-datasource",
             "uid": "network-kpi"
           },
-          "format": "time_series",
+          "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT h.hour_start AS time, c.region AS metric, sum(h.traffic_gb) AS value FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) WHERE $__timeFilter(h.hour_start) AND c.region IN ($region) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT count(*) FILTER (WHERE status = 'Repaired') AS value FROM ops.hour_status WHERE $__timeFilter(hour_start)"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never"
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e8a33d"
           },
-          "unit": "decgbytes"
+          "decimals": 0
         },
         "overrides": []
       },
       "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
         },
-        "tooltip": {
-          "mode": "multi"
-        }
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "left",
+        "textMode": "value"
       }
     },
     {
       "id": 6,
-      "title": "PRB utilization by technology",
-      "type": "timeseries",
-      "description": "",
+      "title": "Hours held back",
+      "type": "stat",
       "gridPos": {
-        "x": 12,
-        "y": 4,
-        "w": 12,
-        "h": 9
+        "x": 19,
+        "y": 1,
+        "w": 5,
+        "h": 4
       },
+      "description": "Hours that still fail a check. They are left out of the reports below.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "network-kpi"
@@ -293,44 +287,118 @@
             "type": "grafana-postgresql-datasource",
             "uid": "network-kpi"
           },
-          "format": "time_series",
+          "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT h.hour_start AS time, c.technology AS metric, avg(h.prb_utilization_pct) AS value FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) WHERE $__timeFilter(h.hour_start) AND c.region IN ($region) GROUP BY 1, 2 ORDER BY 1"
+          "rawSql": "SELECT count(*) FILTER (WHERE status = 'Held back') AS value FROM ops.hour_status WHERE $__timeFilter(hour_start)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "locale",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#e5484d"
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "left",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Quality checks, hour by hour",
+      "type": "state-timeline",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 13,
+        "h": 8
+      },
+      "description": "Each hour must pass all three checks before it reaches a report.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "network-kpi"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "network-kpi"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT hour_start AS time, max(s) FILTER (WHERE check_name = 'Completeness') AS \"Completeness\", max(s) FILTER (WHERE check_name = 'Missing values') AS \"Missing values\", max(s) FILTER (WHERE check_name = 'Valid range') AS \"Valid range\" FROM (SELECT hour_start, check_name, CASE WHEN NOT passed THEN 'Held back' WHEN repaired_batch IS NOT NULL THEN 'Repaired' ELSE 'Passed' END AS s FROM ops.quality_result WHERE $__timeFilter(hour_start)) q GROUP BY 1 ORDER BY 1"
         }
       ],
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 0,
-            "showPoints": "never"
+            "lineWidth": 0,
+            "fillOpacity": 90
           },
-          "min": 0,
-          "unit": "percent"
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "Passed": {
+                  "color": "#3f9d6b",
+                  "index": 0
+                },
+                "Repaired": {
+                  "color": "#e8a33d",
+                  "index": 1
+                },
+                "Held back": {
+                  "color": "#e5484d",
+                  "index": 2
+                }
+              }
+            }
+          ]
         },
         "overrides": []
       },
       "options": {
+        "mergeValues": true,
+        "showValue": "never",
+        "rowHeight": 0.75,
         "legend": {
           "displayMode": "list",
-          "placement": "bottom"
+          "placement": "bottom",
+          "showLegend": true
         },
         "tooltip": {
-          "mode": "multi"
+          "mode": "single"
         }
       }
     },
     {
-      "id": 7,
-      "title": "Busiest cells",
+      "id": 8,
+      "title": "What went wrong",
       "type": "table",
-      "description": "",
       "gridPos": {
-        "x": 0,
-        "y": 13,
-        "w": 14,
-        "h": 10
+        "x": 13,
+        "y": 5,
+        "w": 11,
+        "h": 8
       },
       "datasource": {
         "type": "grafana-postgresql-datasource",
@@ -346,7 +414,373 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT c.cell_id AS \"Cell\", c.region AS \"Region\", round(avg(h.prb_utilization_pct), 1) AS \"Average PRB\", max(h.prb_utilization_pct) AS \"Peak PRB\", count(*) FILTER (WHERE h.prb_utilization_pct > 80) AS \"Hours above 80%\" FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) WHERE $__timeFilter(h.hour_start) AND c.region IN ($region) GROUP BY 1, 2 ORDER BY 5 DESC, 3 DESC LIMIT 10"
+          "rawSql": "SELECT hour_start AS \"Hour\", problem AS \"Problem\", CASE WHEN passed THEN 'Repaired' ELSE 'Held back' END AS \"Status\", CASE WHEN passed THEN 'after ' || extract(epoch FROM repaired_batch - first_failed_batch)::int / 3600 || ' h' ELSE '-' END AS \"Fixed\" FROM ops.quality_result WHERE $__timeFilter(hour_start) AND first_failed_batch IS NOT NULL ORDER BY 1 DESC LIMIT 50"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No problems in this period"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hour"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 155
+              },
+              {
+                "id": "unit",
+                "value": "time:ddd D MMM HH:mm"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Status"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "Repaired": {
+                        "color": "#e8a33d",
+                        "index": 0
+                      },
+                      "Held back": {
+                        "color": "#e5484d",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Fixed"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 85
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 9,
+      "title": "How is the network doing?",
+      "type": "row",
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 1
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {},
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "id": 10,
+      "title": "Traffic by region",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 13,
+        "h": 9
+      },
+      "description": "Gaps are hours that were held back.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "network-kpi"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "network-kpi"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT s.hour_start AS time, c.region AS metric, CASE WHEN s.status <> 'Held back' THEN sum(h.traffic_gb) END AS value FROM ops.hour_status s JOIN core.cell_kpi_hourly h USING (hour_start) JOIN core.dim_cell c USING (cell_id) WHERE $__timeFilter(s.hour_start) AND c.region IN ($region) GROUP BY 1, 2, s.status ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 6,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "unit": "decgbytes",
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downtown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b8ff9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suburbs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#b07ce8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Industrial"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c97a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coast"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2bb6a8"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "A typical weekday: PRB utilization by local hour",
+      "type": "trend",
+      "gridPos": {
+        "x": 13,
+        "y": 14,
+        "w": 11,
+        "h": 9
+      },
+      "description": "PRB utilization is the share of radio capacity in use.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "network-kpi"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "network-kpi"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT extract(hour FROM h.hour_start AT TIME ZONE 'Asia/Jakarta')::int AS \"Hour\", avg(h.prb_utilization_pct) FILTER (WHERE c.region = 'Downtown') AS \"Downtown\", avg(h.prb_utilization_pct) FILTER (WHERE c.region = 'Suburbs') AS \"Suburbs\", avg(h.prb_utilization_pct) FILTER (WHERE c.region = 'Industrial') AS \"Industrial\", avg(h.prb_utilization_pct) FILTER (WHERE c.region = 'Coast') AS \"Coast\" FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) JOIN ops.hour_status s USING (hour_start) WHERE s.status <> 'Held back' AND $__timeFilter(h.hour_start) AND c.region IN ($region) AND extract(isodow FROM h.hour_start AT TIME ZONE 'Asia/Jakarta') < 6 GROUP BY 1 ORDER BY 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 3,
+            "fillOpacity": 0,
+            "showPoints": "never",
+            "lineInterpolation": "smooth"
+          },
+          "unit": "percent",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Downtown"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5b8ff9"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Suburbs"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#b07ce8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Industrial"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8c97a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Coast"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#2bb6a8"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hour"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix::00"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "xField": "Hour",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "Cells that need capacity first",
+      "type": "table",
+      "gridPos": {
+        "x": 0,
+        "y": 23,
+        "w": 13,
+        "h": 9
+      },
+      "description": "Above 80% PRB utilization, users start to notice slow data.",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "network-kpi"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "network-kpi"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "SELECT c.cell_id AS \"Cell\", c.region AS \"Region\", count(*) FILTER (WHERE h.prb_utilization_pct > 80) AS \"Hours above 80%\", max(h.prb_utilization_pct) AS \"Peak PRB\", round(avg(h.dl_throughput_mbps) FILTER (WHERE h.prb_utilization_pct > 80), 1) AS \"Speed when full\" FROM core.cell_kpi_hourly h JOIN core.dim_cell c USING (cell_id) JOIN ops.hour_status s USING (hour_start) WHERE s.status <> 'Held back' AND $__timeFilter(h.hour_start) AND c.region IN ($region) GROUP BY 1, 2 HAVING count(*) FILTER (WHERE h.prb_utilization_pct > 80) > 0 ORDER BY 3 DESC, 4 DESC LIMIT 8"
         }
       ],
       "fieldConfig": {
@@ -355,16 +789,12 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Average PRB"
+              "options": "Hours above 80%"
             },
             "properties": [
               {
-                "id": "unit",
-                "value": "percent"
-              },
-              {
-                "id": "decimals",
-                "value": 1
+                "id": "custom.width",
+                "value": 150
               }
             ]
           },
@@ -381,26 +811,51 @@
               {
                 "id": "decimals",
                 "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Speed when full"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Mbits"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "custom.width",
+                "value": 130
               }
             ]
           }
         ]
       },
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       }
     },
     {
-      "id": 8,
-      "title": "Failed quality checks",
+      "id": 13,
+      "title": "Daily summary by region",
       "type": "table",
-      "description": "Empty means every check passed. Failed hours are not added to the daily summary.",
       "gridPos": {
-        "x": 14,
-        "y": 13,
-        "w": 10,
-        "h": 10
+        "x": 13,
+        "y": 23,
+        "w": 11,
+        "h": 9
       },
+      "description": "The reporting table. Hours used shows how much of the day passed the checks.",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "network-kpi"
@@ -415,17 +870,81 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "SELECT hour_start AS \"Hour\", check_name AS \"Check\", detail AS \"Detail\" FROM ops.quality_result WHERE $__timeFilter(hour_start) AND NOT passed ORDER BY 1 DESC LIMIT 50"
+          "rawSql": "SELECT to_char(local_date, 'Dy DD Mon') AS \"Day\", region AS \"Region\", max(hours_included) || ' of 24' AS \"Hours used\", sum(traffic_gb) AS \"Traffic\", sum(busy_cell_hours) AS \"Busy cell hours\" FROM mart.region_kpi_daily WHERE local_date BETWEEN ($__timeFrom()::timestamptz AT TIME ZONE 'Asia/Jakarta')::date AND ($__timeTo()::timestamptz AT TIME ZONE 'Asia/Jakarta')::date AND region IN ($region) GROUP BY local_date, region ORDER BY local_date DESC, region"
         }
       ],
       "fieldConfig": {
-        "defaults": {
-          "noValue": "No failed checks"
-        },
-        "overrides": []
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Traffic"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "decgbytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Day"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Region"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hours used"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 105
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Traffic"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 100
+              }
+            ]
+          }
+        ]
       },
       "options": {
-        "showHeader": true
+        "showHeader": true,
+        "cellHeight": "sm"
       }
     }
   ]

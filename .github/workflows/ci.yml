@@ -37,9 +37,16 @@ jobs:
       - uses: actions/checkout@v4
       - run: cp .env.example .env
       - run: docker compose up -d --build --wait
-      - run: docker compose exec -T airflow network-kpi backfill --hours 24
-      - name: Run the DAG once
-        run: docker compose exec -T airflow airflow dags test network_kpi_hourly
+      - name: Check that cron runs the pipeline
+        run: |
+          docker compose exec -T postgres psql -U network_kpi -v ON_ERROR_STOP=1 -c \
+            "DELETE FROM ops.batch_run WHERE batch_hour = (SELECT max(batch_hour) FROM ops.batch_run)"
+          docker compose exec -T pipeline sed -i 's/^10 \*/* */' /etc/cron.d/network-kpi
+          for _ in $(seq 18); do
+            docker compose logs pipeline | grep -q " 1 batches loaded" && exit 0
+            sleep 10
+          done
+          exit 1
       - name: Check the dashboard was provisioned
         run: |
           curl -fsS --retry 10 --retry-delay 3 --retry-all-errors \
